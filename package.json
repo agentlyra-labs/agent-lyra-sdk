@@ -1,0 +1,43 @@
+{
+  "name": "agent-lyra-oss-preview",
+  "version": "0.6.2",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "license": "MIT",
+  "description": "Local-first agent workflows, memory and application contracts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/agentlyra-labs/agent-lyra-sdk.git"
+  },
+  "homepage": "https://agentlyra.in",
+  "keywords": [
+    "agents",
+    "orchestration",
+    "memory",
+    "mcp",
+    "rag"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/standalone/index.d.ts",
+      "default": "./src/standalone/index.js"
+    },
+    "./app-contract": "./src/app-builder/manifest-contract.js",
+    "./memory": {
+      "types": "./src/memory/index.d.ts",
+      "default": "./src/memory/index.js"
+    }
+  },
+  "bin": {
+    "agent-lyra-oss-preview": "./bin/lyra-oss-preview.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "LICENSE",
+    "README.md"
+  ]
+}

@@ -1,0 +1,259 @@
+import { proposalActions } from "./proposals.js";
+import { reviewEvidence, eligibleText, hasMemoryAdapter, safeContext } from "./validation.js";
+import { randomUUID } from "node:crypto";
+import { chmod, lstat, mkdir, readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+
+const spec = JSON.parse(await readFile(new URL("./contract.json", import.meta.url), "utf8"));
+const { limits } = spec;
+const safeRef = /^[A-Za-z0-9][A-Za-z0-9_.:-]*$/;
+const time = () => new Date().toISOString();
+const queryTokens = value => value.toLowerCase().match(/[\p{L}\p{N}_]+/gu)?.slice(0, 12) ?? [];
+
+function text(value, max, name) {
+  if (typeof value !== "string" || !value.trim() || [...value.trim()].length > max || value.includes("\0")) {
+    throw new Error(name + " must contain 1–" + max + " characters.");
+  }
+  return value.trim();
+}
+
+function record(value) {
+  if (!spec.types.includes(value?.type)) throw new Error("Choose episodic, semantic, procedural, or corrective memory.");
+  const evidence = value.evidence ?? [];
+  if (!Array.isArray(evidence) || evidence.length > limits.evidence ||
+      evidence.some(item => typeof item !== "string" || item.length > limits.id || !safeRef.test(item))) {
+    throw new Error("Use up to 16 evidence IDs, such as run:abc123.");
+  }
+  return {
+    type: value.type, title: text(value.title, limits.title, "Title"),
+    learning: text(value.learning, limits.learning, "Learning"), evidence: [...new Set(evidence)],
+  };
+}
+
+function present(row) {
+  return row ? { id: row.id, type: row.type, title: row.title, learning: row.learning,
+    evidence: JSON.parse(row.evidence), scope: row.scope, status: row.status, revision: row.revision,
+    createdAt: row.created_at, updatedAt: row.updated_at, ...(row.verification ? { verification: JSON.parse(row.verification) } : {}) } : null;
+}
+
+function bounded(limit) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > limits.results) throw new Error("Limit must be between 1 and 100.");
+  return limit;
+}
+
+async function directory(root) {
+  let path = resolve(root);
+  for (const part of [".lyra", "memory"]) {
+    path = join(path, part);
+    await mkdir(path, { mode: 0o700 }).catch(error => { if (error.code !== "EEXIST") throw error; });
+    if (!(await lstat(path)).isDirectory()) throw new Error("Memory folders must be regular directories.");
+  }
+  await chmod(path, 0o700);
+  await writeFile(join(path, ".gitignore"), "*\n", { flag: "wx", mode: 0o600 })
+    .catch(error => { if (error.code !== "EEXIST") throw error; });
+  return path;
+}
+
+export async function openMemoryStore(root = process.cwd(), { forceKeyword = false } = {}) {
+  if (process.env.LYRA_MEMORY === "off") throw new Error("Local memory is disabled by LYRA_MEMORY=off.");
+  const dir = await directory(root);
+  const file = join(dir, "memory.db");
+  await writeFile(file, "", { flag: "wx", mode: 0o600 })
+    .catch(error => { if (error.code !== "EEXIST") throw error; });
+  if (!(await lstat(file)).isFile()) throw new Error("The memory database must be a regular file.");
+  await chmod(file, 0o600);
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(file);
+  function transaction(fn) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = fn();
+      db.exec("COMMIT");
+      return result;
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+  let fts = false;
+  try {
+    db.exec("PRAGMA busy_timeout = 3000");
+    transaction(() => {
+      const { user_version: version } = db.prepare("PRAGMA user_version").get();
+      const { application_id: app } = db.prepare("PRAGMA application_id").get();
+      if (version > spec.version) throw new Error("Update AgentLyra before opening this newer memory database.");
+      if ((app !== 0 && app !== spec.applicationId) || (version !== 0 && app !== spec.applicationId) ||
+          (version === 0 && db.prepare("SELECT 1 FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' LIMIT 1").get())) {
+        throw new Error("The file is not an AgentLyra memory database.");
+      }
+      if (version === 0) db.exec(spec.migration + "PRAGMA application_id = " + spec.applicationId);
+      if (version < 2) db.exec(spec.migration2);
+      if (version < 3) db.exec(spec.migration3);
+      if (version < 4) db.exec(spec.migration4 + "PRAGMA user_version = 4");
+    });
+    db.exec("PRAGMA journal_mode = WAL; PRAGMA secure_delete = ON");
+    if (!forceKeyword) {
+      try {
+        db.exec("CREATE VIRTUAL TABLE IF NOT EXISTS memory_fts USING fts5(id UNINDEXED, title, learning)");
+        fts = true;
+      } catch (error) {
+        if (!/no such module: fts5/i.test(error.message)) throw error;
+      }
+    }
+  } catch (error) { db.close(); throw error; }
+
+  const get = id => present(db.prepare("SELECT * FROM memories WHERE id = ?").get(id));
+  const dirty = () => db.exec("UPDATE memory_index_state SET revision = revision + 1 WHERE id = 1");
+  const syncBase = id => {
+    const item = get(id);
+    const tombstone = db.prepare("SELECT revision FROM memory_tombstones WHERE id=?").get(id);
+    const link = db.prepare("SELECT * FROM memory_cloud_links WHERE id=?").get(id) ?? null;
+    return { item, deleted: Boolean(tombstone), revision: item?.revision ?? tombstone?.revision ?? 0, link };
+  };
+  const saveLink = (remote, revision) => {
+    db.prepare("INSERT INTO memory_cloud_links VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET " +
+      "cloud_revision=excluded.cloud_revision,local_revision=excluded.local_revision " +
+      "WHERE cloud_account=excluded.cloud_account AND cloud_revision<=excluded.cloud_revision")
+      .run(remote.id, remote.revision, revision, remote.account);
+  };
+  const erase = (id, revision) => {
+    db.prepare("INSERT INTO memory_tombstones VALUES (?,?,?) ON CONFLICT(id) DO NOTHING").run(id, revision, time());
+    if (fts) db.prepare("DELETE FROM memory_fts WHERE id=?").run(id);
+    db.prepare("DELETE FROM skill_proposals WHERE EXISTS (SELECT 1 FROM json_each(sources) WHERE json_extract(value, '$.id')=?)").run(id);
+    db.prepare("DELETE FROM memories WHERE id=?").run(id);
+    dirty();
+  };
+  return {
+    syncBase,
+    rememberCloudRevision: (remote, revision) => transaction(() => saveLink(remote, revision)),
+    applyCloudMemory(remote, expected, choice) {
+      return transaction(() => {
+        const local = syncBase(remote.id);
+        if (local.revision !== expected.revision ||
+            local.link?.cloud_revision !== expected.link?.cloud_revision ||
+            local.link?.cloud_account !== expected.link?.cloud_account) {
+          throw new Error("The local record changed during sync. Pull again.");
+        }
+        if (local.link?.cloud_revision === remote.revision) return { id: remote.id, updated: false };
+        const different = local.link ? local.revision !== local.link.local_revision : local.revision !== 0;
+        if (different && !(local.deleted && remote.deleted)) {
+          if (!choice || local.deleted || remote.deleted || !local.item) throw new Error("Both copies changed. Review before syncing.");
+          if (choice === "local") {
+            saveLink(remote, 0);
+            return { id: remote.id, keptLocal: true };
+          }
+        }
+        if (remote.deleted) {
+          if (!local.deleted) erase(remote.id, local.revision + 1);
+          saveLink(remote, syncBase(remote.id).revision);
+          return { id: remote.id, deleted: true };
+        }
+        if (local.deleted) throw new Error("This memory was forgotten locally. It cannot be restored by a pull.");
+        const incoming = record(remote.memory);
+        if (!eligibleText([incoming.title, incoming.learning, ...incoming.evidence].join(" "))) {
+          throw new Error("The remote memory contains unsafe content.");
+        }
+        if (!local.item && db.prepare("SELECT count(*) AS count FROM memories").get().count >= limits.records) {
+          throw new Error("Memory is full. Forget a record before importing one.");
+        }
+        const now = time();
+        const revision = local.revision + 1;
+        db.prepare("INSERT INTO memories (id,type,title,learning,evidence,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?) " +
+          "ON CONFLICT(id) DO UPDATE SET type=excluded.type,title=excluded.title,learning=excluded.learning,evidence=excluded.evidence," +
+          "revision=excluded.revision,updated_at=excluded.updated_at,status='candidate',verification=NULL")
+          .run(remote.id, incoming.type, incoming.title, incoming.learning, JSON.stringify(incoming.evidence), revision, now, now);
+        dirty();
+        saveLink(remote, revision);
+        return { id: remote.id, updated: true, status: "candidate" };
+      });
+    },
+    ...proposalActions(db, transaction),
+    file,
+    close: () => db.close(),
+    get,
+    list(limit = 20) {
+      return db.prepare("SELECT * FROM memories ORDER BY updated_at DESC, id LIMIT ?").all(bounded(limit)).map(present);
+    },
+    record(value) {
+      const item = record(value);
+      return transaction(() => {
+        if (db.prepare("SELECT count(*) AS count FROM memories").get().count >= limits.records) {
+          throw new Error("Memory is full. Forget a record before adding one.");
+        }
+        const id = randomUUID();
+        const now = time();
+        db.prepare("INSERT INTO memories (id,type,title,learning,evidence,created_at,updated_at) VALUES (?,?,?,?,?,?,?)")
+          .run(id, item.type, item.title, item.learning, JSON.stringify(item.evidence), now, now);
+        dirty();
+        return get(id);
+      });
+    },
+    search(query, limit = 20) {
+      bounded(limit);
+      const tokens = queryTokens(text(query, 240, "Query"));
+      if (!tokens.length) return [];
+      if (!fts) {
+        const terms = tokens.map(() => "instr(lower(title || ' ' || learning), ?) > 0").join(" AND ");
+        return db.prepare("SELECT * FROM memories WHERE status != 'archived' AND " + terms + " ORDER BY updated_at DESC, id LIMIT ?")
+          .all(...tokens, limit).map(present);
+      }
+      return transaction(() => {
+        const state = db.prepare("SELECT revision, indexed_revision FROM memory_index_state WHERE id=1").get();
+        if (state.revision !== state.indexed_revision) {
+          db.exec("DELETE FROM memory_fts; INSERT INTO memory_fts SELECT id,title,learning FROM memories;" +
+            "UPDATE memory_index_state SET indexed_revision=revision WHERE id=1");
+        }
+        const expression = tokens.map(token => '"' + token + '"').join(" AND ");
+        return db.prepare("SELECT memories.* FROM memory_fts JOIN memories ON memories.id = memory_fts.id " +
+          "WHERE memory_fts MATCH ? AND memories.status != 'archived' ORDER BY bm25(memory_fts), memories.id LIMIT ?").all(expression, limit).map(present);
+      });
+    },
+    verify(id, evidence) {
+      return transaction(() => {
+        const receipt = reviewEvidence(get(id), evidence);
+        db.prepare("UPDATE memories SET status='verified', verification=?, revision=revision+1, updated_at=? WHERE id=?")
+          .run(JSON.stringify(receipt), time(), id);
+        return get(id);
+      });
+    },
+    retrieve(query, context, adapter = "coding") {
+      if (!safeContext(context) || !hasMemoryAdapter(adapter)) return [];
+      const tokens = new Set(queryTokens(query).filter(token => token.length >= 4));
+      if (!tokens.size) return [];
+      const result = [];
+      let remaining = 2400;
+      const rows = db.prepare("SELECT * FROM memories WHERE status='verified' AND json_extract(verification, '$.context') = ? AND json_extract(verification, '$.adapter') = ? ORDER BY updated_at DESC, id LIMIT 100").all(context, adapter);
+      for (const row of rows) {
+        const item = present(row);
+        const body = item.title + " " + item.learning;
+        if (!eligibleText(body) || !queryTokens(body).some(token => tokens.has(token)) || body.length > remaining) continue;
+        result.push(item);
+        remaining -= body.length;
+        if (result.length === 4) break;
+      }
+      return result;
+    },
+    archive(id) {
+      return transaction(() => {
+        const item = get(id);
+        if (!item || item.status === "archived") return item;
+        db.prepare("UPDATE memories SET status = 'archived', revision = revision + 1, updated_at = ? WHERE id = ?")
+          .run(time(), id);
+        return get(id);
+      });
+    },
+    stats() {
+      const counts = Object.fromEntries(spec.statuses.map(status => [status, 0]));
+      for (const row of db.prepare("SELECT status, count(*) AS count FROM memories GROUP BY status").all()) counts[row.status] = row.count;
+      return { schemaVersion: spec.version, search: fts ? "fts5" : "keyword", ...counts };
+    },
+    forget(id) {
+      return transaction(() => {
+        const item = get(id);
+        if (!item) return false;
+        erase(id, item.revision + 1);
+        return true;
+      });
+    },
+  };
+}
