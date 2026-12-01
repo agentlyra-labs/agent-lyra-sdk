@@ -11,13 +11,15 @@ Node.js 22.13 or later, Git, and npm.
 ```sh
 git clone https://github.com/agentlyra-labs/agent-lyra-sdk.git
 cd agent-lyra-sdk
-node bin/lyra-oss-preview.js --help
-node bin/lyra-oss-preview.js memory init
+node bin/agent-lyra.js --help
+node bin/agent-lyra.js memory init
 ```
 
 Run memory commands in your own project directory. Use the absolute path to the cloned executable when working elsewhere.
 
-## Complete CLI reference
+## Install and CLI reference
+
+The existing npm distribution is installed with `npm install agent-lyra` and invoked with `npx agent-lyra`. This GitHub source edition uses the same name and shared command syntax, but is a subset of that distribution; it is not a replacement npm release.
 
 For convenience, install the cloned source locally (not from the npm registry):
 
@@ -25,17 +27,19 @@ For convenience, install the cloned source locally (not from the npm registry):
 npm link
 mkdir -p ~/lyra-demo
 cd ~/lyra-demo
-agent-lyra-oss-preview --help
-agent-lyra-oss-preview memory init
+agent-lyra --help
+agent-lyra init
+agent-lyra memory init
 ```
 
-Run the following commands from your project directory. Alternatively, replace `agent-lyra-oss-preview` with `node /absolute/path/to/agent-lyra-sdk/bin/lyra-oss-preview.js`. Arguments in angle brackets are placeholders, not literal shell syntax.
+Run the following commands from your project directory. Alternatively, replace `agent-lyra` with `node /absolute/path/to/agent-lyra-sdk/bin/agent-lyra.js`. Arguments in angle brackets are placeholders, not literal shell syntax.
 
 ### Agent execution and orchestration
 
-| Command (after agent-lyra-oss-preview) | Purpose |
+| Command (after agent-lyra) | Purpose |
 | --- | --- |
 | `--help` | List command groups |
+| `init [--mode standalone] [--dir <directory>]` | Initialize local project folders without overwriting existing files |
 | `agent run --model <model> --prompt <text>` | Execute the local assistant |
 | `team run draft-review --model <model> --prompt <text>` | Run writer and reviewer sequentially |
 | `run status <run-id>` | Read the latest saved run event |
@@ -60,10 +64,10 @@ Run the following commands from your project directory. Alternatively, replace `
 | `memory forget <id> --yes` | Permanently delete a record |
 
 ```sh
-agent-lyra-oss-preview memory init
-agent-lyra-oss-preview memory list
-agent-lyra-oss-preview memory search "GraphQL"
-agent-lyra-oss-preview memory stats
+agent-lyra memory init
+agent-lyra memory list
+agent-lyra memory search "GraphQL"
+agent-lyra memory stats
 ```
 
 See [memory types](src/memory/index.d.ts) and [validation](src/memory/validation.js) for record and evidence formats. Set `LYRA_MEMORY_CONTEXT=off` to disable historical memory injection into agent requests.
@@ -95,7 +99,7 @@ Example MCP client configuration (replace both absolute paths):
     "lyra": {
       "command": "node",
       "args": [
-        "/absolute/path/to/agent-lyra-sdk/bin/lyra-oss-preview.js",
+        "/absolute/path/to/agent-lyra-sdk/bin/agent-lyra.js",
         "mcp", "serve", "--dir", "/absolute/path/to/project"
       ]
     }
@@ -115,7 +119,7 @@ The exposed tool is `get_saved_run`, accepting a UUID in `runId`. It is read-onl
 | Run not found | Use the original project directory and run ID |
 | Unsupported command | Check the command tables; hosted features are excluded |
 
-This preview does not expose the full Cloud SDK's project scaffolding, custom team CLI, Studio or cloud synchronization. Programmatic workflows are available through the workflow API below.
+This source edition supports basic non-destructive project initialization, but not the full npm distribution's domain packs, custom team CLI, Studio or cloud synchronization. Programmatic workflows are available through the workflow API below.
 
 ## Workflow API
 
@@ -130,9 +134,9 @@ console.log(result);
 Set OPENAI_API_KEY securely in your shell environment and choose a model available to your account.
 
 ```sh
-node bin/lyra-oss-preview.js agent run --model YOUR_MODEL --prompt "Summarize this task"
-node bin/lyra-oss-preview.js team run draft-review --model YOUR_MODEL --prompt "Draft a project plan"
-node bin/lyra-oss-preview.js run status RUN_ID
+node bin/agent-lyra.js agent run --model YOUR_MODEL --prompt "Summarize this task"
+node bin/agent-lyra.js team run draft-review --model YOUR_MODEL --prompt "Draft a project plan"
+node bin/agent-lyra.js run status RUN_ID
 ```
 
 Model calls send prompts and relevant retrieved memory to OpenAI and may incur provider charges. Local orchestration does not imply offline inference. Run events are stored locally in SQLite.

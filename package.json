@@ -1,5 +1,5 @@
 {
-  "name": "agent-lyra-oss-preview",
+  "name": "agent-lyra",
   "version": "0.6.2",
   "private": true,
   "type": "module",
@@ -25,6 +25,10 @@
       "types": "./src/standalone/index.d.ts",
       "default": "./src/standalone/index.js"
     },
+    "./standalone": {
+      "types": "./src/standalone/index.d.ts",
+      "default": "./src/standalone/index.js"
+    },
     "./app-contract": "./src/app-builder/manifest-contract.js",
     "./memory": {
       "types": "./src/memory/index.d.ts",
@@ -32,7 +36,7 @@
     }
   },
   "bin": {
-    "agent-lyra-oss-preview": "./bin/lyra-oss-preview.js"
+    "agent-lyra": "./bin/agent-lyra.js"
   },
   "files": [
     "bin",
