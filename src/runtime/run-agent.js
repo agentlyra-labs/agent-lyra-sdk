@@ -1,22 +1,30 @@
 import { randomUUID } from "node:crypto";
 
+const frameworkFailures = {
+  FRAMEWORK_TIMEOUT: ["timeout", "Framework run timed out."],
+  FRAMEWORK_DEPENDENCY: ["missing_dependency", "Install the framework in the selected Python environment."],
+  FRAMEWORK_OUTPUT: ["invalid_output", "Framework agent returned an invalid output."],
+};
+
 /**
  * @param {{
  *   agentId: string,
  *   request: import("./contracts.js").ModelRequest,
  *   provider: import("./contracts.js").ModelProvider,
  *   store: import("./contracts.js").RunStore,
+ *   traceId?: string, framework?: string, revision?: string,
  *   onStarted?: (runId: string) => void,
  * }} options
  */
-export async function runAgent({ agentId, request, provider, store, onStarted }) {
+export async function runAgent({ agentId, request, provider, store, onStarted, traceId, framework, revision }) {
   const runId = randomUUID();
+  const started = Date.now();
   /** @param {number} seq */
-  const envelope = (seq) => ({ id: randomUUID(), run_id: runId, seq, ts: new Date().toISOString() });
+  const envelope = (seq) => ({ id: randomUUID(), run_id: runId, seq, ts: new Date().toISOString(), ...(traceId ? { schemaVersion: 1, trace_id: traceId } : {}) });
   await store.append({
     ...envelope(0),
     type: "run.started",
-    data: { agentId, model: request.model },
+    data: { agentId, model: request.model, ...(framework ? { framework, revision, execution: "local" } : {}) },
   });
   onStarted?.(runId);
 
@@ -24,11 +32,13 @@ export async function runAgent({ agentId, request, provider, store, onStarted })
   let result;
   try {
     result = await provider.complete(request);
-  } catch {
+  } catch (error) {
+    const [reason, message] = Object.hasOwn(frameworkFailures, error?.code)
+      ? frameworkFailures[error.code] : ["execution_error", "Framework execution failed."];
     const failed = /** @type {const} */ ({
       ...envelope(1),
       type: "run.failed",
-      data: { message: "Model request failed." },
+      data: { message: framework ? message : "Model request failed.", ...(framework ? { durationMs: Date.now() - started, reason } : {}) },
     });
     await store.append(failed);
     return failed;
@@ -38,6 +48,6 @@ export async function runAgent({ agentId, request, provider, store, onStarted })
     type: "run.completed",
     data: { result },
   });
-  await store.append(completed);
+  await store.append(framework ? { ...completed, data: { durationMs: Date.now() - started } } : completed);
   return completed;
 }

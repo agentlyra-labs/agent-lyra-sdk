@@ -120,9 +120,25 @@ npx agent-lyra setup coding export --to claude,codex,copilot --preview
 
 These commands are available in npm and Python. Both setup commands accept `--dir <folder>`. After setup, you can run `node .lyra/scripts/detect-stack.mjs` for a read-only JSON report. The GitHub source edition includes the guide files for reading and reuse.
 
+## Run a registered agent from Cloud
+
+A private IDE agent card runs in Studio by default. To enable **Run now** in Cloud, deploy your own HTTPS endpoint and have the AgentLyra Cloud operator associate it with your account and registration ID. Keep model credentials and agent code in your runtime. The operator configures `LYRA_FRAMEWORK_ENDPOINTS` as a JSON array of objects with `ownerId`, `agentId`, `url`, and a dedicated `token` of at least 32 URL-safe characters.
+
+The endpoint handles an authenticated JSON POST. Verify the bearer token before running code. The request carries `schemaVersion: 1`, `agentId`, `traceId`, and `input`. Return JSON with the same `traceId` and an `output` matching the registered text or JSON type. The endpoint has 25 seconds to respond. Use the incoming trace ID in your runtime logs. Cloud retains status, timing and failure category for 30 days. The trace history excludes prompts and replies.
+
 ## Register an existing Python agent
 
-The first adapters accept a Python LangChain agent or compiled LangGraph graph with an asynchronous `ainvoke` method. Keep the agent in its existing repository and install its framework dependencies in the Python environment Studio uses. Set `LYRA_PYTHON` to that interpreter if needed.
+Keep the agent in its existing repository and install its framework in the Python environment Studio uses. Set `LYRA_PYTHON` to that interpreter if needed.
+
+| Framework in the descriptor | Python object to register |
+| --- | --- |
+| `langchain` | A LangChain agent with async `ainvoke` that accepts a messages state |
+| `langgraph` | A compiled LangGraph graph with async `ainvoke` that accepts a messages state |
+| `google-adk` | A Google ADK agent. Studio creates a fresh in-memory session per run |
+| `openai-agents` | An OpenAI Agents SDK agent |
+| `custom` | A sync or async callable with signature `invoke(payload, context)` |
+
+The named framework adapters receive text and return the final text. For a custom callable, set `"input": "json"` or `"output": "json"` in the descriptor to use structured values on that side. For example, an async callable can return `{"text": payload["text"].strip()}` with JSON input and output. In Studio, provide a JSON value in the input component or pass valid JSON from the preceding step. The callable receives the Lyra trace ID as `context["trace_id"]`. Framework packages and model credentials stay in your project environment.
 
 Create `agent-registration.json` in your project with a relative Python file and the name of an exported object:
 
