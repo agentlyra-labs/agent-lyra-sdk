@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { withProjectMemory } from "../memory/lifecycle.js";
+import { withGraphSnipContext } from "../intelligence/lifecycle.js";
 import { runAgent } from "./run-agent.js";
 
 export async function openStore(cwd) {
@@ -141,7 +142,7 @@ export async function runLocalCli(argv, {
     for (const { agentId, system } of stages) {
       const event = await runAgent({
         agentId,
-        request: await withProjectMemory(cwd, { model: values.model, messages: [{ role: "system", content: system }, ...messages] }, { env }),
+        request: await withProjectMemory(cwd, await withGraphSnipContext(cwd, { model: values.model, messages: [{ role: "system", content: system }, ...messages] }, { env }), { env }),
         provider,
         store,
         onStarted: (runId) => diagnostics.write(teamCommand ? `${agentId} run ID: ${runId}\n` : `Run ID: ${runId}\n`),

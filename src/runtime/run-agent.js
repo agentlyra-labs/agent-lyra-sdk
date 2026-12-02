@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 const frameworkFailures = {
   FRAMEWORK_TIMEOUT: ["timeout", "Framework run timed out."],
   FRAMEWORK_DEPENDENCY: ["missing_dependency", "Install the framework in the selected Python environment."],
+  FRAMEWORK_ENDPOINT: ["endpoint_error", "Check the local MDA server, assistant ID, and authorization."],
   FRAMEWORK_OUTPUT: ["invalid_output", "Framework agent returned an invalid output."],
 };
 
