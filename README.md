@@ -126,6 +126,21 @@ A private IDE agent card runs in Studio by default. To enable **Run now** in Clo
 
 The endpoint handles an authenticated JSON POST. Verify the bearer token before running code. The request carries `schemaVersion: 1`, `agentId`, `traceId`, and `input`. Return JSON with the same `traceId` and an `output` matching the registered text or JSON type. The endpoint has 25 seconds to respond. Use the incoming trace ID in your runtime logs. Cloud retains status, timing and failure category for 30 days. The trace history excludes prompts and replies.
 
+## Register a TypeScript Managed Deep Agent
+
+Start your existing Managed Deep Agents project with `npx mda dev` and leave that terminal running. In a second terminal in the same project, save `mda-registration.json` with the source export and the assistant or graph ID shown by the MDA dev server.
+
+```json
+{
+  "name": "My Managed Deep Agent",
+  "framework": "managed-deepagents",
+  "entry": "agent.ts:agent",
+  "assistantId": "my-agent"
+}
+```
+
+Run `agent register mda-registration.json` using either SDK CLI, then open Studio or click **Reload agents**. Select the new card and use **Run now**. Studio sends a text run to the local MDA server. Set `LYRA_MDA_PORT` before launching Studio if your server uses a port other than 2024. If the dev server requires an API key, set `LYRA_MDA_API_KEY` in Studio's terminal environment for that trusted local server. The MDA server owns provider credentials and agent behavior. Studio records the Lyra trace ID and sends it in run metadata. Continue any approval prompts in the MDA interface.
+
 ## Register an existing Python agent
 
 Keep the agent in its existing repository and install its framework in the Python environment Studio uses. Set `LYRA_PYTHON` to that interpreter if needed.
