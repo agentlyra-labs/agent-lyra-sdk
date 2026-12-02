@@ -120,6 +120,31 @@ npx agent-lyra setup coding export --to claude,codex,copilot --preview
 
 These commands are available in npm and Python. Both setup commands accept `--dir <folder>`. After setup, you can run `node .lyra/scripts/detect-stack.mjs` for a read-only JSON report. The GitHub source edition includes the guide files for reading and reuse.
 
+## Register an existing Python agent
+
+The first adapters accept a Python LangChain agent or compiled LangGraph graph with an asynchronous `ainvoke` method. Keep the agent in its existing repository and install its framework dependencies in the Python environment Studio uses. Set `LYRA_PYTHON` to that interpreter if needed.
+
+Create `agent-registration.json` in your project with a relative Python file and the name of an exported object:
+
+```json
+{
+  "name": "Research agent",
+  "framework": "langgraph",
+  "entry": "agents/research.py:graph"
+}
+```
+
+| Command | Purpose |
+| --- | --- |
+| `agent discover` | Read candidates from `langgraph.json` without importing project code |
+| `agent register <descriptor.json>` | Save a stable registration under `.lyra/agents/coding/` |
+| `agent trace <run-id>` | Inspect the local run timeline and trace ID |
+| `agent sync <registration-id>` | Preview the private registration |
+| `agent sync <registration-id> --yes` | Sync the preview to **Cloud → Agents** as a local-only card |
+| `app init --local <registration-id>` | Create a local Studio manifest with input, agent, and output bindings |
+
+These commands work in the npm and Python distributions. Launch Studio and reload its catalog after registering. Run only code you trust and use text inputs and outputs for this adapter. Studio returns run and trace IDs, and local run history stores status and duration for framework runs. Sync sends registration metadata. Agent code, local paths, and run contents remain in the project environment. The framework controls any external telemetry it emits.
+
 ## Lyra Studio
 
 Studio is a **local browser canvas** that you launch from your IDE terminal. Add a text input, agent card or run button, and an output. Use the Inspector to bind inputs and outputs, then run an agent or workflow from the canvas.
@@ -138,7 +163,7 @@ App Builder turns an **app manifest** into a browser preview or editable applica
 | --- | --- |
 | `app init [manifest.json]` | Create a manifest using saved Cloud agents. Connect to Cloud first |
 | `app validate <manifest.json>` | Check the manifest |
-| `app preview <manifest.json>` | Open a local browser preview. Set `LYRA_PREVIEW_PORT` if you need a different port |
+| `app preview <manifest.json>` | Open a local browser preview. Framework agents run from their source project. Set `LYRA_PREVIEW_PORT` if you need a different port |
 | `app export <manifest.json> <new-directory>` | Export editable source to a new directory |
 
 These commands are available in npm and Python. To import an app or preview a public listing, see [Marketplace](#marketplace).
