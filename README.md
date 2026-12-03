@@ -186,15 +186,25 @@ npx agent-lyra studio
 
 Run `python -m lyra studio` from a Python project. Start from the project root so Studio can find your `.lyra` agents, workflows, and skills. See [Cloud sync](#agentlyra-cloud-and-marketplace) for importing or pushing selected resources.
 
+When you open a run, **Execution steps** shows where each agent will run and which runtime controls its model. If a workflow includes a local Markdown agent, select its OpenAI model in Studio and set `OPENAI_API_KEY` in the terminal that starts Studio. Saved Cloud agents use the provider configured in AgentLyra Cloud. Python and registered framework agents use their own runtime configuration. Studio does not inherit an IDE assistant's sign-in or model.
+
+In **Workflow**, create a sequence of agents between **Trigger** and **Output**. Give each step a task and optionally name its output so a later step can read it. Save to `.lyra/workflows`, test the sequence, then use **Layout** to bind a run button to the saved workflow. The run drawer shows each step's result, status, duration, and Studio trace ID. Cloud-only workflows open for inspection and run in the Cloud console. Use **Duplicate locally** to customize a pulled workflow that can run in Studio.
+
+To sync a workflow through the existing Cloud commands, use two to eight steps with enabled Cloud text agents or local text agents already linked to Cloud.
+
+Use **Test action** in the editor to try a bound action, or `app preview` to run the saved layout as an app user.
+
 ## Lyra App Builder
 
-App Builder turns an **app manifest** into a browser preview or editable application source. Use `app init` to start with saved Cloud agents, then validate, preview, and export.
+Use `app init --name "My app"` in your project, then open `studio` to build its interface. Add components, drag to reorder, or set component widths in the inspector. Bind agent cards and run buttons to agents or runnable workflows from your project. Save to `manifest.json`, then preview or export the same layout.
 
 | Command | Purpose |
 | --- | --- |
-| `app init [manifest.json]` | Create a manifest using saved Cloud agents. Connect to Cloud first |
+| `app init [manifest.json] [--name "My app"]` | Create a blank visual app and edit it in Studio |
+| `app init --template agent` | Start with a side-by-side input and result and a run button ready to bind |
+| `app init --saved-agents [manifest.json]` | Create the guided Cloud chat using two saved agents |
 | `app validate <manifest.json>` | Check the manifest |
-| `app preview <manifest.json>` | Open a local browser preview. Framework agents run from their source project. Set `LYRA_PREVIEW_PORT` if you need a different port |
+| `app preview [manifest.json]` | Run the saved layout in a local browser. Set `LYRA_PREVIEW_PORT` to choose a port |
 | `app export <manifest.json> <new-directory>` | Export editable source to a new directory |
 
 These commands are available in npm and Python. To import an app or preview a public listing, see [Marketplace](#marketplace).
@@ -289,3 +299,10 @@ Browse [published apps](https://agentlyra.in/marketplace/apps). Sign in to impor
 ## License
 
 The public source edition is available under the [MIT License](https://github.com/agentlyra-labs/agent-lyra-sdk/blob/main/LICENSE). For questions and reproducible bugs, use [GitHub Issues](https://github.com/agentlyra-labs/agent-lyra-sdk/issues). Report security issues privately and keep credentials out of issue reports.
+
+
+### VS Code agent discovery
+
+`agent-lyra init` registers `.lyra/agents` in the workspace's `.vscode/settings.json` under `chat.agentFilesLocations`, preserving unrelated settings. Newly generated registry SDK agents use `.agent.md` filenames. Reload VS Code after initialization. Existing agent files are not automatically migrated. Discovery does not guarantee a new entry in VS Code's agent creation location picker.
+
+Studio provider switching and Cloud run telemetry are full SDK features, not part of this public source snapshot. See the registry SDK documentation for availability.
