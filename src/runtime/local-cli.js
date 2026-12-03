@@ -1,4 +1,5 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { withProjectMemory } from "../memory/lifecycle.js";
@@ -126,8 +127,9 @@ export async function runLocalCli(argv, {
     options: { model: { type: "string" }, prompt: { type: "string" } },
   });
   if (!values.model?.trim() || !values.prompt?.trim()) throw new Error("--model and --prompt are required.");
-  if (!env.OPENAI_API_KEY?.trim()) throw new Error("Set OPENAI_API_KEY in your terminal environment.");
-  const provider = createOpenAIProvider(env.OPENAI_API_KEY.trim(), fetchRequest);
+  const key = env === process.env ? await readOpenAIKey() : env.OPENAI_API_KEY?.trim();
+  if (!key) throw new Error("Add an OpenAI API key in Studio or set OPENAI_API_KEY in your terminal.");
+  const provider = createOpenAIProvider(key, fetchRequest);
   const stages = teamCommand
     ? [
         { agentId: "draft-writer", system: "Write a first draft that addresses the user's request." },
@@ -158,4 +160,18 @@ export async function runLocalCli(argv, {
     store.close();
   }
   return true;
+}
+
+export async function readOpenAIKey() {
+  if (process.env.OPENAI_API_KEY?.trim()) return process.env.OPENAI_API_KEY.trim();
+  const directory = join(homedir(), ".agent-lyra");
+  const path = join(directory, "providers.json");
+  try {
+    if (!(await lstat(directory)).isDirectory() || !(await lstat(path)).isFile()) return undefined;
+    const { OPENAI_API_KEY: key } = JSON.parse(await readFile(path, "utf8"));
+    return typeof key === "string" ? key.trim() : undefined;
+  } catch (error) {
+    if (error.code === "ENOENT") return undefined;
+    throw new Error("Studio could not read the saved OpenAI credential.");
+  }
 }

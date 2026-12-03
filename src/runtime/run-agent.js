@@ -14,10 +14,11 @@ const frameworkFailures = {
  *   provider: import("./contracts.js").ModelProvider,
  *   store: import("./contracts.js").RunStore,
  *   traceId?: string, framework?: string, revision?: string,
+ *   signal?: AbortSignal,
  *   onStarted?: (runId: string) => void,
  * }} options
  */
-export async function runAgent({ agentId, request, provider, store, onStarted, traceId, framework, revision }) {
+export async function runAgent({ agentId, request, provider, store, onStarted, signal, traceId, framework, revision }) {
   const runId = randomUUID();
   const started = Date.now();
   /** @param {number} seq */
@@ -32,8 +33,15 @@ export async function runAgent({ agentId, request, provider, store, onStarted, t
   /** @type {import("./contracts.js").ModelResult} */
   let result;
   try {
-    result = await provider.complete(request);
+    signal?.throwIfAborted();
+    result = await provider.complete(request, { signal });
+    signal?.throwIfAborted();
   } catch (error) {
+    if (signal?.aborted) {
+      const cancelled = /** @type {const} */ ({ ...envelope(1), type: "run.cancelled", data: {} });
+      await store.append(cancelled);
+      return cancelled;
+    }
     const [reason, message] = Object.hasOwn(frameworkFailures, error?.code)
       ? frameworkFailures[error.code] : ["execution_error", "Framework execution failed."];
     const failed = /** @type {const} */ ({

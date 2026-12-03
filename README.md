@@ -4,16 +4,16 @@
 
 **Build agent workflows, design apps, and set up coding assistants from your project.**
 
-[Get started](#get-started) · [SDK](#sdk-library) · [Coding setup](#coding-setup) · [Studio](#lyra-studio) · [App Builder](#lyra-app-builder) · [Memory](#project-memory-and-skill-proposals) · [Cloud](#agentlyra-cloud-and-marketplace)
+[Get started](#get-started) · [SDK](#sdk-library) · [Coding setup](#coding-setup) · [Workbench](#lyra-workbench) · [App Builder](#lyra-app-builder) · [Memory](#project-memory-and-skill-proposals) · [Cloud](#agentlyra-cloud-and-marketplace)
 
-[Website](https://agentlyra.in/) · [Cloud console](https://console.agentlyra.in/) · [GitHub](https://github.com/agentlyra-labs/agent-lyra-sdk) · [npm](https://www.npmjs.com/package/agent-lyra) · [PyPI](https://pypi.org/project/agent-lyra/)
+[Documentation](https://agentlyra.in/docs) · [Website](https://agentlyra.in/) · [Cloud console](https://console.agentlyra.in/) · [GitHub](https://github.com/agentlyra-labs/agent-lyra-sdk) · [npm](https://www.npmjs.com/package/agent-lyra) · [PyPI](https://pypi.org/project/agent-lyra/)
 
 ## Choose your starting point
 
 | | What you get |
 | --- | --- |
 | **GitHub source edition** | MIT-licensed JavaScript workflow and retrieval primitives, local execution and run history, evidence-based memory, manifest validation, and [technology skill guides](https://github.com/agentlyra-labs/agent-lyra-sdk/tree/main/src/coding/skills). |
-| **SDK from npm or PyPI** | Coding stack detection, agent and skill generation, assistant exports, Studio, App Builder, and optional Cloud access. The Python package also provides native Python workflow and memory APIs. |
+| **SDK from npm or PyPI** | Coding stack detection, agent and skill generation, assistant exports, Workbench, App Builder, and optional Cloud access. The Python package also provides native Python workflow and memory APIs. |
 | **AgentLyra Cloud** | A signed-in workspace for hosted agents, syncing selected project resources, and browsing the Marketplace. |
 
 ## Get started
@@ -26,7 +26,7 @@ cd agent-lyra-sdk
 node bin/agent-lyra.js --help
 ```
 
-Run project commands from your own project folder using the absolute path to the cloned CLI. Use the npm or PyPI install below to try Studio, App Builder, coding setup, or Cloud commands.
+Run project commands from your own project folder using the absolute path to the cloned CLI. Use the npm or PyPI install below to try Workbench, App Builder, coding setup, or Cloud commands.
 
 **JavaScript · Node.js 22.13 or newer**
 
@@ -44,7 +44,7 @@ python -m lyra --help
 python -m lyra setup coding --detect --preview
 ```
 
-Coding setup, Studio, App Builder, Cloud commands, and skill proposals require Node.js 22.13 or newer. Native Python workflows and local Memory commands run with Python alone.
+Coding setup, Workbench, App Builder, Cloud commands, and skill proposals require Node.js 22.13 or newer. Native Python workflows and local Memory commands run with Python alone.
 
 **Command prefixes used below**
 
@@ -63,6 +63,10 @@ Values in angle brackets are placeholders. Use `--help` to check arguments for t
 | `init --domains <ids> [--stack <names> or --detect]` | npm, Python | Select domains and optionally configure a coding stack. The registry wizard also supports hosted setup |
 
 The registry wizard supports `--mode`, `--domains`, `--stack`, `--detect`, `--dir`, `--force`, `--api-key`, and `--api-base-url`. For account credentials, prefer the hidden prompt in `connect-cloud`.
+
+### VS Code agent discovery
+
+`agent-lyra init` registers `.lyra/agents` in the workspace's `.vscode/settings.json` under `chat.agentFilesLocations`, preserving unrelated settings. Newly generated registry SDK agents use `.agent.md` filenames. Reload VS Code after initialization. Existing agent files are not automatically migrated. Discovery does not guarantee a new entry in VS Code's agent creation location picker.
 
 ## SDK library
 
@@ -122,7 +126,7 @@ These commands are available in npm and Python. Both setup commands accept `--di
 
 ## Run a registered agent from Cloud
 
-A private IDE agent card runs in Studio by default. To enable **Run now** in Cloud, deploy your own HTTPS endpoint and have the AgentLyra Cloud operator associate it with your account and registration ID. Keep model credentials and agent code in your runtime. The operator configures `LYRA_FRAMEWORK_ENDPOINTS` as a JSON array of objects with `ownerId`, `agentId`, `url`, and a dedicated `token` of at least 32 URL-safe characters.
+A private IDE agent card runs in Workbench by default. To enable **Run now** in Cloud, deploy your own HTTPS endpoint and have the AgentLyra Cloud operator associate it with your account and registration ID. Keep model credentials and agent code in your runtime. The operator configures `LYRA_FRAMEWORK_ENDPOINTS` as a JSON array of objects with `ownerId`, `agentId`, `url`, and a dedicated `token` of at least 32 URL-safe characters.
 
 The endpoint handles an authenticated JSON POST. Verify the bearer token before running code. The request carries `schemaVersion: 1`, `agentId`, `traceId`, and `input`. Return JSON with the same `traceId` and an `output` matching the registered text or JSON type. The endpoint has 25 seconds to respond. Use the incoming trace ID in your runtime logs. Cloud retains status, timing and failure category for 30 days. The trace history excludes prompts and replies.
 
@@ -139,21 +143,21 @@ Start your existing Managed Deep Agents project with `npx mda dev` and leave tha
 }
 ```
 
-Run `agent register mda-registration.json` using either SDK CLI, then open Studio or click **Reload agents**. Select the new card and use **Run now**. Studio sends a text run to the local MDA server. Set `LYRA_MDA_PORT` before launching Studio if your server uses a port other than 2024. If the dev server requires an API key, set `LYRA_MDA_API_KEY` in Studio's terminal environment for that trusted local server. The MDA server owns provider credentials and agent behavior. Studio records the Lyra trace ID and sends it in run metadata. Continue any approval prompts in the MDA interface.
+Run `agent register mda-registration.json` using either SDK CLI, then open Workbench and choose **Agent Registry → Reload agents**. Select the new card and use **Run now**. Workbench sends a text run to the local MDA server. Set `LYRA_MDA_PORT` before launching Workbench if your server uses a port other than 2024. If the dev server requires an API key, set `LYRA_MDA_API_KEY` in Workbench's terminal environment for that trusted local server. The MDA server owns provider credentials and agent behavior. Workbench records the Lyra trace ID and sends it in run metadata. Continue any approval prompts in the MDA interface.
 
 ## Register an existing Python agent
 
-Keep the agent in its existing repository and install its framework in the Python environment Studio uses. Set `LYRA_PYTHON` to that interpreter if needed.
+Keep the agent in its existing repository and install its framework in the Python environment Workbench uses. Set `LYRA_PYTHON` to that interpreter if needed.
 
 | Framework in the descriptor | Python object to register |
 | --- | --- |
 | `langchain` | A LangChain agent with async `ainvoke` that accepts a messages state |
 | `langgraph` | A compiled LangGraph graph with async `ainvoke` that accepts a messages state |
-| `google-adk` | A Google ADK agent. Studio creates a fresh in-memory session per run |
+| `google-adk` | A Google ADK agent. Workbench creates a fresh in-memory session per run |
 | `openai-agents` | An OpenAI Agents SDK agent |
 | `custom` | A sync or async callable with signature `invoke(payload, context)` |
 
-The named framework adapters receive text and return the final text. For a custom callable, set `"input": "json"` or `"output": "json"` in the descriptor to use structured values on that side. For example, an async callable can return `{"text": payload["text"].strip()}` with JSON input and output. In Studio, provide a JSON value in the input component or pass valid JSON from the preceding step. The callable receives the Lyra trace ID as `context["trace_id"]`. Framework packages and model credentials stay in your project environment.
+The named framework adapters receive text and return the final text. For a custom callable, set `"input": "json"` or `"output": "json"` in the descriptor to use structured values on that side. For example, an async callable can return `{"text": payload["text"].strip()}` with JSON input and output. In Workbench, provide a JSON value in the input component or pass valid JSON from the preceding step. The callable receives the Lyra trace ID as `context["trace_id"]`. Framework packages and model credentials stay in your project environment.
 
 Create `agent-registration.json` in your project with a relative Python file and the name of an exported object:
 
@@ -172,39 +176,61 @@ Create `agent-registration.json` in your project with a relative Python file and
 | `agent trace <run-id>` | Inspect the local run timeline and trace ID |
 | `agent sync <registration-id>` | Preview the private registration |
 | `agent sync <registration-id> --yes` | Sync the preview to **Cloud → Agents** as a local-only card |
-| `app init --local <registration-id>` | Create a local Studio manifest with input, agent, and output bindings |
+| `app init --local <registration-id>` | Create a local Workbench manifest with input, agent, and output bindings |
 
-These commands work in the npm and Python distributions. Launch Studio and reload its catalog after registering. Run only code you trust and use text inputs and outputs for this adapter. Studio returns run and trace IDs, and local run history stores status and duration for framework runs. Sync sends registration metadata. Agent code, local paths, and run contents remain in the project environment. The framework controls any external telemetry it emits.
+These commands work in the npm and Python distributions. Launch Workbench and reload its catalog after registering. Run only code you trust and use text inputs and outputs for this adapter. Workbench returns run and trace IDs, and local run history stores status and duration for framework runs. Sync sends registration metadata. Agent code, local paths, and run contents remain in the project environment. The framework controls any external telemetry it emits.
 
-## Lyra Studio
+## Lyra Workbench
 
-Studio is a **local browser canvas** that you launch from your IDE terminal. Add a text input, agent card or run button, and an output. Use the Inspector to bind inputs and outputs, then run an agent or workflow from the canvas.
+Workbench is AgentLyra's local workspace. It opens **Mission Control** with project run history and report downloads. Select a run to inspect its **Steps**, **Activity**, **Tokens**, and **Evaluations**. Token counts appear when the provider reports them. Use **Agent Registry** to inspect, run, or reload agents, **Layout** to build an app, and **Workflow** to compose and test a sequence. Open **Cloud Sync** to connect your account, pull the catalog, or pause sync and work locally. Add a text input, agent card or run button, and an output. Use the Inspector to bind inputs and outputs, then run an agent or workflow from the canvas.
 
 ```sh
-npx agent-lyra studio
+npx agent-lyra workbench
 ```
 
-Run `python -m lyra studio` from a Python project. Start from the project root so Studio can find your `.lyra` agents, workflows, and skills. See [Cloud sync](#agentlyra-cloud-and-marketplace) for importing or pushing selected resources.
+Run `python -m lyra workbench` from a Python project. The former `studio` command and its subcommands remain available as aliases. Start from the project root so Workbench can find your `.lyra` agents, workflows, and skills. See [Cloud sync](#agentlyra-cloud-and-marketplace) for importing or pushing selected resources.
 
-When you open a run, **Execution steps** shows where each agent will run and which runtime controls its model. If a workflow includes a local Markdown agent, select its OpenAI model in Studio and set `OPENAI_API_KEY` in the terminal that starts Studio. Saved Cloud agents use the provider configured in AgentLyra Cloud. Python and registered framework agents use their own runtime configuration. Studio does not inherit an IDE assistant's sign-in or model.
+### Provider switching and run records
 
-In **Workflow**, create a sequence of agents between **Trigger** and **Output**. Give each step a task and optionally name its output so a later step can read it. Save to `.lyra/workflows`, test the sequence, then use **Layout** to bind a run button to the saved workflow. The run drawer shows each step's result, status, duration, and Studio trace ID. Cloud-only workflows open for inspection and run in the Cloud console. Use **Duplicate locally** to customize a pulled workflow that can run in Studio.
+In Workbench's run drawer, select an execution provider for text agents. The **Execution steps** list shows where each step runs.
+
+| Provider | Requirements |
+| --- | --- |
+| Local OpenAI API | Set `OPENAI_API_KEY` in the Workbench terminal and select a model |
+| Lyra Cloud | Connect an SDK key and configure your own OpenAI key in Cloud Models |
+| Codex CLI | Install the authenticated Codex CLI on PATH. Workbench requests a read-only sandbox |
+| Claude Code CLI | Install the authenticated Claude Code CLI on PATH. Workbench requests tool-free execution |
+
+On Windows, Workbench discovers native CLI executables (`.exe`) on PATH. To run a saved Cloud text agent locally, connect an SDK key with resource sync permission so Workbench can fetch the private agent definition. Choosing Lyra Cloud for a local text agent sends its instructions and input to Cloud for execution. Python and registered framework agents use their own runtimes. VS Code discovery uses workspace settings. Workbench provider selection uses CLI or API credentials. If you select the local OpenAI API and no key is configured, choose **Add OpenAI API key** in the run drawer. Workbench saves the key in your user profile for reuse in Workbench and Lyra CLI runs from the VS Code terminal. A terminal-provided key takes precedence. VS Code extensions and external agent runtimes manage their own credentials.
+
+Hosted Workbench text runs record their status, model, duration, and step trace ID in Mission Control. The run drawer and terminal show the matching trace and run IDs. Local-only steps remain local. These SDK execution records store execution metadata and omit prompts and replies.
+
+The GitHub source edition includes the approved local SDK subset and VS Code discovery helper. Install the npm or PyPI distribution for the full Workbench experience.
+
+In **Workflow**, create a sequence of agents between **Trigger** and **Output**. Give each step a task and optionally name its output so a later step can read it. Save to `.lyra/workflows`, test the sequence, then use **Layout** to bind a run button to the saved workflow. The run drawer shows each step's result, status, duration, and Workbench trace ID. Cloud-only workflows open for inspection and run in the Cloud console. Use **Duplicate locally** to customize a pulled workflow that can run in Workbench.
 
 To sync a workflow through the existing Cloud commands, use two to eight steps with enabled Cloud text agents or local text agents already linked to Cloud.
 
 Use **Test action** in the editor to try a bound action, or `app preview` to run the saved layout as an app user.
 
+### Knowledge Graph and Token Intelligence
+
+Install the independent GraphSnip package with `python -m pip install graphsnip==0.3.0` in a Python 3.10+ environment. Put its executable on PATH or set `LYRA_GRAPHSNIP_EXECUTABLE` to the full path. In Workbench, open **Intelligence → Knowledge Graph** and choose **Build or update graph**. GraphSnip owns the persisted graph and incremental refresh.
+
+Set `LYRA_GRAPHSNIP=on` before launching Workbench to attach bounded repository context to supported model calls. Mission Control shows when context was attached and lists provider token usage when available. **Token Intelligence** separately shows GraphSnip ledger estimates for project and benchmark activity. Those estimates compare GraphSnip's returned context with its baseline and do not measure provider billing.
 ## Lyra App Builder
 
-Use `app init --name "My app"` in your project, then open `studio` to build its interface. Add components, drag to reorder, or set component widths in the inspector. Bind agent cards and run buttons to agents or runnable workflows from your project. Save to `manifest.json`, then preview or export the same layout.
+Workbench opens at `http://127.0.0.1:4174/`. Set `LYRA_STUDIO_PORT` before launching to use a different port. For Workbench or app preview, set the corresponding variable to `0` to pick a free port automatically.
+
+Use `app init --name "My app"` in your project, then open `workbench` to build its interface. Add components, drag to reorder, or set component widths in the inspector. Bind agent cards and run buttons to agents or runnable workflows from your project. Save to `manifest.json`, then preview or export the same layout.
 
 | Command | Purpose |
 | --- | --- |
-| `app init [manifest.json] [--name "My app"]` | Create a blank visual app and edit it in Studio |
+| `app init [manifest.json] [--name "My app"]` | Create a blank visual app and edit it in Workbench |
 | `app init --template agent` | Start with a side-by-side input and result and a run button ready to bind |
 | `app init --saved-agents [manifest.json]` | Create the guided Cloud chat using two saved agents |
 | `app validate <manifest.json>` | Check the manifest |
-| `app preview [manifest.json]` | Run the saved layout in a local browser. Set `LYRA_PREVIEW_PORT` to choose a port |
+| `app preview [manifest.json]` | Run the saved layout at `http://127.0.0.1:4173/`. Set `LYRA_PREVIEW_PORT` to override it |
 | `app export <manifest.json> <new-directory>` | Export editable source to a new directory |
 
 These commands are available in npm and Python. To import an app or preview a public listing, see [Marketplace](#marketplace).
@@ -247,6 +273,11 @@ These commands work in Source, npm, and Python. Approving a proposal requires in
 | `skills reject <id>` | Reject a pending proposal |
 | `skills withdraw <id>` | Withdraw an approval |
 
+### Independent Memory Engine
+
+Workbench includes Memory Engine 0.1.0 from the [pinned upstream revision](https://github.com/naubadnithinkumar/memory-engine/tree/befb5607a7109d8bcc8160a1947878de09a3d807) in both the npm and PyPI distributions. Launch Workbench from your project to use the existing `.lyra/memory/memory.db` database or create it on first use. Node.js 22.13 or newer provides the SQLite runtime for Workbench. Python applications can also use the native memory API, which uses Python’s built-in SQLite module. Maintainers testing the pinned upstream checkout can set `LYRA_MEMORY_ENGINE_DIR` to its directory. Lyra verifies the checkout before loading it.
+
+In **Mission Control**, select a completed run and choose **Record learning**. Workbench links the run ID as provenance and saves your write-up as a candidate. Evidence review is a separate action in **Memory & Learnings** before a record can be retrieved for future work.
 ## AgentLyra Cloud and Marketplace
 
 [Open the AgentLyra console](https://console.agentlyra.in/) to run hosted agents, manage a workspace, and view synced records. Create one AgentLyra API key under [API Keys](https://console.agentlyra.in/mcp-servers). Enable the permissions you need for hosted runs, resource sync, and verified memory sync.
@@ -264,15 +295,15 @@ These commands work in the npm and Python distributions with a key that has Clou
 
 | Command | Purpose |
 | --- | --- |
-| `studio pull` | Pull the workspace catalog from Cloud |
-| `studio push <agent-id>` | Push a local agent to Cloud |
-| `studio pull-agent <agent-id>` | Pull changes to a linked agent |
-| `studio push-workflow <workflow-id>` | Push a local workflow |
-| `studio pull-workflow <workflow-id>` | Pull changes to a linked workflow |
-| `studio push-team <team-id>` | Push a local team |
-| `studio pull-team <team-id>` | Pull changes to a linked team |
-| `studio push-skill <skill-id>` | Push a local text skill |
-| `studio pull-skill <skill-id>` | Pull changes to a linked text skill |
+| `workbench pull` | Pull the workspace catalog from Cloud |
+| `workbench push <agent-id>` | Push a local agent to Cloud |
+| `workbench pull-agent <agent-id>` | Pull changes to a linked agent |
+| `workbench push-workflow <workflow-id>` | Push a local workflow |
+| `workbench pull-workflow <workflow-id>` | Pull changes to a linked workflow |
+| `workbench push-team <team-id>` | Push a local team |
+| `workbench pull-team <team-id>` | Pull changes to a linked team |
+| `workbench push-skill <skill-id>` | Push a local text skill |
+| `workbench pull-skill <skill-id>` | Pull changes to a linked text skill |
 
 ### Sync verified memories
 
@@ -299,10 +330,3 @@ Browse [published apps](https://agentlyra.in/marketplace/apps). Sign in to impor
 ## License
 
 The public source edition is available under the [MIT License](https://github.com/agentlyra-labs/agent-lyra-sdk/blob/main/LICENSE). For questions and reproducible bugs, use [GitHub Issues](https://github.com/agentlyra-labs/agent-lyra-sdk/issues). Report security issues privately and keep credentials out of issue reports.
-
-
-### VS Code agent discovery
-
-`agent-lyra init` registers `.lyra/agents` in the workspace's `.vscode/settings.json` under `chat.agentFilesLocations`, preserving unrelated settings. Newly generated registry SDK agents use `.agent.md` filenames. Reload VS Code after initialization. Existing agent files are not automatically migrated. Discovery does not guarantee a new entry in VS Code's agent creation location picker.
-
-Studio provider switching and Cloud run telemetry are full SDK features, not part of this public source snapshot. See the registry SDK documentation for availability.
