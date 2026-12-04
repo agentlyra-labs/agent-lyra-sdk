@@ -356,3 +356,7 @@ Browse [published apps](https://agentlyra.in/marketplace/apps). Sign in to impor
 ## License
 
 The public source edition is available under the [MIT License](https://github.com/agentlyra-labs/agent-lyra-sdk/blob/main/LICENSE). For questions and reproducible bugs, use [GitHub Issues](https://github.com/agentlyra-labs/agent-lyra-sdk/issues). Report security issues privately and keep credentials out of issue reports.
+
+### CtxLoop compatibility
+
+GraphSnip is transitioning to CtxLoop. Set `LYRA_CTXLOOP_EXECUTABLE` to a compatible CtxLoop executable; the legacy override and `agent-lyra graph` commands remain supported. Automatic setup continues to install the existing GraphSnip release until the new distribution is published and validated. Legacy MCP tool names and project data remain unchanged.
