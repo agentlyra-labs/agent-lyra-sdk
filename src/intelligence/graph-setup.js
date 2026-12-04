@@ -11,9 +11,14 @@ const scripts = windows ? "Scripts" : "bin";
 export async function graphSnipExecutable(root, env = process.env) {
   if (env.LYRA_CTXLOOP_EXECUTABLE) return env.LYRA_CTXLOOP_EXECUTABLE;
   if (env.LYRA_GRAPHSNIP_EXECUTABLE) return env.LYRA_GRAPHSNIP_EXECUTABLE;
-  const managed = join(root, ".lyra", "graphsnip", "venv", scripts, windows ? "graphsnip.exe" : "graphsnip");
-  if ((await lstat(managed).catch(() => null))?.isFile()) return managed;
-  return "graphsnip";
+  for (const name of ["ctxloop", "graphsnip"]) {
+    const managed = join(root, ".lyra", "graphsnip", "venv", scripts, windows ? name + ".exe" : name);
+    if ((await lstat(managed).catch(() => null))?.isFile()) return managed;
+  }
+  for (const name of ["ctxloop", "graphsnip"]) {
+    try { await exec(name, ["--version"], { cwd: root, timeout: 5000, env, windowsHide: true }); return name; } catch {}
+  }
+  return "ctxloop";
 }
 
 export async function graphSnipCommand(root, args, timeout = 10_000) {
@@ -31,7 +36,7 @@ export async function graphSnipStatus(root) {
       return { installed: true, version: actual.split(/\s+/).at(-1) };
     }
   } catch {}
-  return { installed: false, issue: "Run agent-lyra graph setup to install GraphSnip " + version + "." };
+  return { installed: false, issue: "Run agent-lyra graph setup to install CtxLoop " + version + "." };
 }
 
 function run(executable, args, root) {
@@ -81,15 +86,15 @@ export async function setupGraphSnip(root) {
     });
     if (!(await graphSnipStatus(root)).installed) {
       if (process.env.LYRA_CTXLOOP_EXECUTABLE || process.env.LYRA_GRAPHSNIP_EXECUTABLE) {
-        throw new Error("The configured LYRA_GRAPHSNIP_EXECUTABLE is unavailable or incompatible.");
+        throw new Error("The configured LYRA_CTXLOOP_EXECUTABLE or LYRA_GRAPHSNIP_EXECUTABLE is unavailable or incompatible.");
       }
       const python = process.env.LYRA_PYTHON || (windows ? "py.exe" : "python3");
       const venv = join(folder, "venv");
       const install = async () => {
         if (await run(python, ["-m", "venv", venv], root)) throw new Error("Could not create a GraphSnip environment.");
         const interpreter = join(venv, scripts, windows ? "python.exe" : "python");
-        if (await run(interpreter, ["-m", "pip", "install", "graphsnip==" + version], root)) {
-          throw new Error("Could not install GraphSnip " + version + ".");
+        if (await run(interpreter, ["-m", "pip", "install", "ctxloop==" + version], root)) {
+          throw new Error("Could not install CtxLoop " + version + ".");
         }
       };
       await install().catch(error => {
