@@ -230,7 +230,7 @@ Use **Test action** in the editor to try a bound action, or `app preview` to run
 
 ### Knowledge Graph and Token Intelligence
 
-Choose **Build a local GraphSnip graph and report** during `agent-lyra init`, or pass `--with-graph` for explicit setup. On an existing project, run `npx agent-lyra graph setup` or `python -m lyra graph setup`. Setup reuses a compatible executable or installs GraphSnip 0.3.0 in a project-local environment using Python 3.10+. The same executable is used in Workbench. `LYRA_GRAPHSNIP_EXECUTABLE` can override it.
+Choose **Build a local GraphSnip graph and report** during `agent-lyra init`, or pass `--with-graph` for explicit setup. On an existing project, run `npx agent-lyra graph setup` or `python -m lyra graph setup`. Setup reuses a compatible executable or installs one in a project-local environment using Python 3.10+. The same executable is used in Workbench. Set `LYRA_CTXLOOP_EXECUTABLE` to use a compatible CtxLoop executable. If that variable is unset, `LYRA_GRAPHSNIP_EXECUTABLE` still works. Automatic setup installs CtxLoop 0.3.0 from the GitHub source edition. The npm and PyPI 0.17.1 releases install GraphSnip 0.3.0 by default. Project data, MCP tool names, and the `agent-lyra graph` commands use their existing conventions.
 
 | Command after `npx agent-lyra` or `python -m lyra` | What it does |
 | --- | --- |
