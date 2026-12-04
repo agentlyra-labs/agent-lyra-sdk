@@ -201,6 +201,10 @@ Workbench is the local dashboard for running agents, inspecting executions, and 
 
 Install from npm or PyPI to use Workbench. It opens at `http://127.0.0.1:4174/`. Set `LYRA_STUDIO_PORT` to change the port, or use `0` to select a free port.
 
+### Preview a Node deployment artifact
+
+From a registered JavaScript or TypeScript agent card, choose **Preview deployment** to review its source path, export, SDK version, and digest. Export packages one self-contained entry file for the authenticated Node adapter. In an isolated runtime with the matching npm SDK installed, use `agent serve-artifact <artifact.json>` with `LYRA_RUNTIME_AGENT_ID` and `LYRA_RUNTIME_TOKEN` configured. This is a local preview and runtime adapter. Managed Cloud provisioning and activation are separate steps. For a deployed Lyra SDK agent, `createCloudMcpTool` can use an explicitly selected read-only tool on an approved Cloud MCP connection. Configure the credential in Cloud MCP Servers and the grant in the agent's run dialog.
+
 ### Provider switching and run records
 
 In Workbench's run drawer, select an execution provider for text agents. The **Execution steps** list shows where each step runs.
@@ -356,7 +360,3 @@ Browse [published apps](https://agentlyra.in/marketplace/apps). Sign in to impor
 ## License
 
 The public source edition is available under the [MIT License](https://github.com/agentlyra-labs/agent-lyra-sdk/blob/main/LICENSE). For questions and reproducible bugs, use [GitHub Issues](https://github.com/agentlyra-labs/agent-lyra-sdk/issues). Report security issues privately and keep credentials out of issue reports.
-
-### CtxLoop compatibility
-
-GraphSnip is transitioning to CtxLoop. Set `LYRA_CTXLOOP_EXECUTABLE` to a compatible CtxLoop executable; the legacy override and `agent-lyra graph` commands remain supported. Automatic setup continues to install the existing GraphSnip release until the new distribution is published and validated. Legacy MCP tool names and project data remain unchanged.
