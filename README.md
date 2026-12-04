@@ -64,6 +64,14 @@ Values in angle brackets are placeholders. Use `--help` to check arguments for t
 
 Use `init --help` for advanced options. To connect Cloud after setup, run `connect-cloud` and enter your AgentLyra API key at the hidden prompt.
 
+### Project folders
+
+- `.lyra/agents/` contains agent source, generated coding agents, and framework registrations.
+- `.lyra/skills/`, `.lyra/workflows/`, and `.lyra/teams/` hold their corresponding resources.
+- `.lyra/state/` holds domain metadata, coding setup records, and pulled Cloud agent references. Workbench still reads existing agent registrations and Cloud reference files in their previous locations.
+
+In Agent Registry, **Download agent definition** on a Cloud agent exports its prompt, description, and dependency IDs as JSON. The download requires an owned Cloud agent and an SDK key with resource sync permission. Skills, MCP connections, and credentials are configured separately for local execution.
+
 ### VS Code agent discovery
 
 `agent-lyra init` registers `.lyra/agents` in the workspace's `.vscode/settings.json` under `chat.agentFilesLocations`, preserving unrelated settings. Newly generated registry SDK agents use `.agent.md` filenames. Reload VS Code after initialization. Existing agent files are not automatically migrated. Discovery does not guarantee a new entry in VS Code's agent creation location picker.
@@ -168,7 +176,7 @@ Create `agent-registration.json` in your project with a relative Python file and
 | Command | Purpose |
 | --- | --- |
 | `agent discover` | Read candidates from `langgraph.json` without importing project code |
-| `agent register <descriptor.json>` | Save a stable registration under `.lyra/agents/coding/` |
+| `agent register <descriptor.json>` | Save a stable registration under `.lyra/agents/` |
 | `agent trace <run-id>` | Inspect the local run timeline and trace ID |
 | `agent sync <registration-id>` | Preview the private registration |
 | `agent sync <registration-id> --yes` | Sync the preview to **Cloud → Agents** as a local-only card |
@@ -186,7 +194,7 @@ Workbench is the local dashboard for running agents, inspecting executions, and 
 | PyPI | `python -m lyra workbench` |
 
 - **Mission Control** shows recent project runs, status, and duration. Open a run to inspect steps, activity, token counts when reported, and evaluations, or download its JSON report.
-- **Agent Registry** lets you search and run agents from the project and connected account. Choose **Review and add** to register detected Lyra JavaScript, TypeScript, or Python agents. The scan reads source without importing it. Registration saves a local descriptor and leaves your source file in place. See [register an existing agent](#register-an-existing-agent) for framework adapters.
+- **Agent Registry** lets you search and run agents from the project and connected account. Choose **Review and add** to register detected Lyra JavaScript, TypeScript, or Python agents. The scan reads source without importing it. One file can define several named agents. Workbench creates a readable local descriptor for each agent. See [register an existing agent](#register-an-existing-agent) for framework adapters.
 - **Tools** inspects a local Streamable HTTP MCP server and saves selected tools for executable agents using the Workbench MCP helpers.
 - **App Builder** contains the layout canvas and workflow editor.
 - **Cloud Sync** lets you connect an account or pull selected resources. Local and Cloud-connected projects use the same dashboard.
