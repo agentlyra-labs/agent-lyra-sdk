@@ -9,6 +9,7 @@ const version = "0.3.0";
 const scripts = windows ? "Scripts" : "bin";
 
 export async function graphSnipExecutable(root, env = process.env) {
+  if (env.LYRA_CTXLOOP_EXECUTABLE) return env.LYRA_CTXLOOP_EXECUTABLE;
   if (env.LYRA_GRAPHSNIP_EXECUTABLE) return env.LYRA_GRAPHSNIP_EXECUTABLE;
   const managed = join(root, ".lyra", "graphsnip", "venv", scripts, windows ? "graphsnip.exe" : "graphsnip");
   if ((await lstat(managed).catch(() => null))?.isFile()) return managed;
@@ -26,8 +27,8 @@ export async function graphSnipStatus(root) {
   try {
     const actual = (await graphSnipCommand(root, ["--version"])).trim();
     // The pinned 0.3.0 wheel still reports 0.2.1 from its CLI.
-    if (["graphsnip 0.2.1", "graphsnip " + version].includes(actual)) {
-      return { installed: true, version: actual.slice("graphsnip ".length) };
+    if (["graphsnip 0.2.1", "graphsnip " + version, "ctxloop " + version].includes(actual)) {
+      return { installed: true, version: actual.split(/\s+/).at(-1) };
     }
   } catch {}
   return { installed: false, issue: "Run agent-lyra graph setup to install GraphSnip " + version + "." };
@@ -79,7 +80,7 @@ export async function setupGraphSnip(root) {
       if (error.code !== "EEXIST") throw error;
     });
     if (!(await graphSnipStatus(root)).installed) {
-      if (process.env.LYRA_GRAPHSNIP_EXECUTABLE) {
+      if (process.env.LYRA_CTXLOOP_EXECUTABLE || process.env.LYRA_GRAPHSNIP_EXECUTABLE) {
         throw new Error("The configured LYRA_GRAPHSNIP_EXECUTABLE is unavailable or incompatible.");
       }
       const python = process.env.LYRA_PYTHON || (windows ? "py.exe" : "python3");
