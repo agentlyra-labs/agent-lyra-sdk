@@ -187,6 +187,7 @@ Workbench is the local dashboard for running agents, inspecting executions, and 
 
 - **Mission Control** shows recent project runs, status, and duration. Open a run to inspect steps, activity, token counts when reported, and evaluations, or download its JSON report.
 - **Agent Registry** lets you search and run agents from the project and connected account. Choose **Review and add** to register detected Lyra JavaScript, TypeScript, or Python agents. The scan reads source without importing it. Registration saves a local descriptor and leaves your source file in place. See [register an existing agent](#register-an-existing-agent) for framework adapters.
+- **Tools** inspects a local Streamable HTTP MCP server and saves selected tools for executable agents using the Workbench MCP helpers.
 - **App Builder** contains the layout canvas and workflow editor.
 - **Cloud Sync** lets you connect an account or pull selected resources. Local and Cloud-connected projects use the same dashboard.
 
