@@ -2,6 +2,7 @@ import { execFile, spawn } from "node:child_process";
 import { appendFile, lstat, mkdir, open, readFile, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { migrateEngineeringMemory } from "../memory/engineering.js";
 
 const exec = promisify(execFile);
 const windows = process.platform === "win32";
@@ -14,11 +15,34 @@ export async function ctxLoopExecutable(root, env = process.env) {
   return "ctxloop";
 }
 
-export async function ctxLoopCommand(root, args, timeout = 10_000, maxBuffer = 1024 * 1024) {
+export async function ctxLoopCommand(root, args, timeout = 10_000) {
   return (await exec(await ctxLoopExecutable(root), args, {
-    cwd: root, windowsHide: true, timeout, maxBuffer,
+    cwd: root, windowsHide: true, timeout, maxBuffer: 1024 * 1024,
     env: { ...process.env, PYTHONUTF8: "1" },
   })).stdout.trim();
+}
+
+export async function submitCtxLoopEvidence(root, runId, value) {
+  const executable = await ctxLoopExecutable(root);
+  const payload = JSON.stringify({ contractVersion: 1, runId, value });
+  if (Buffer.byteLength(payload) > 65_536) throw new Error("Execution evidence exceeds the size limit.");
+  return new Promise((resolve, reject) => {
+    const child = execFile(executable, ["memory-evidence"], {
+      cwd: root, windowsHide: true, timeout: 15_000, maxBuffer: 1024 * 1024,
+      env: { ...process.env, PYTHONUTF8: "1" },
+    }, (error, stdout) => {
+      if (error) return reject(new Error("CtxLoop could not record execution evidence. Check the local Memory Engine setup."));
+      try {
+        const result = JSON.parse(stdout);
+        if (result.contractVersion !== 1 || typeof result.candidate?.id !== "string") throw new Error();
+        resolve(result.candidate);
+      } catch {
+        reject(new Error("CtxLoop returned an invalid execution evidence receipt."));
+      }
+    });
+    child.stdin.on("error", () => {});
+    child.stdin.end(payload);
+  });
 }
 
 export async function ctxLoopStatus(root) {
@@ -102,13 +126,17 @@ export async function setupCtxLoop(root) {
 }
 
 export async function runGraph(args, root = process.cwd()) {
+  if (args[0] === "migrate-memory" && args.length === 1) {
+    console.log(JSON.stringify(await migrateEngineeringMemory(root)));
+    return;
+  }
   if (args[0] === "setup" && args.length === 1) {
     await setupCtxLoop(root);
     console.log("Graph and report are ready in Workbench → Intelligence → CtxLoop.");
     return;
   }
   if (!args.length || args[0] === "--help") {
-    console.log("Usage: agent-lyra graph setup | agent-lyra graph <CtxLoop command> [options]");
+    console.log("Usage: agent-lyra graph setup | agent-lyra graph migrate-memory | agent-lyra graph <CtxLoop command> [options]");
   }
   const dependency = await ctxLoopStatus(root);
   if (!dependency.installed) {

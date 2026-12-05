@@ -1,0 +1,27 @@
+{
+  "repository": "https://github.com/naubadnithinkumar/memory-engine",
+  "commit": "befb5607a7109d8bcc8160a1947878de09a3d807",
+  "files": [
+    "local-store.js",
+    "contract.json",
+    "validation.js",
+    "proposals.js",
+    "bridge.js",
+    "bridge-cli.js",
+    "standalone.js",
+    "standalone.d.ts",
+    "LICENSE"
+  ],
+  "gitBlobs": {
+    "local-store.js": "ac0342cf4493d5a16d061c2cea009be3784dafc8",
+    "contract.json": "1fe5fc6cff2fe3edfb913cb0d605d20abc7f1a42",
+    "validation.js": "3e9de96229a99c83490d79af90cf4181b630324b",
+    "proposals.js": "df9e376598c0cb6c8f6e217032a5da1eab85e125",
+    "bridge.js": "417f1677fd18c310f9e51bfd204587affcc00f4a",
+    "bridge-cli.js": "61e3f79652970c1392a5e3d63ca7dd8cee1e2280",
+    "standalone.js": "2474d2d4da6ffd86de6c8381655095367b068a9a",
+    "standalone.d.ts": "68bfabe453c778f061b1c6d5335b30214b570b8d",
+    "LICENSE": "2828263384a588d5831178a7d32eae8861fd9ef9"
+  },
+  "version": "0.1.0"
+}
