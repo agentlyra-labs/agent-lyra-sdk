@@ -23,14 +23,24 @@ export async function ctxLoopCommand(root, args, timeout = 10_000) {
 
 export async function ctxLoopStatus(root) {
   try {
-    const actual = (await ctxLoopCommand(root, ["--version"])).trim();
-    const version = /^ctxloop (\S+)$/.exec(actual)?.[1];
-    if (version) {
-      const help = await ctxLoopCommand(root, ["migrate", "--help"]);
-      if (help.includes("--mcp-configs")) return { installed: true, version };
+    const contract = JSON.parse(await ctxLoopCommand(root, ["contract"]));
+    if (supportsCtxLoopContract(contract)) {
+      return { installed: true, version: contract.implementationVersion };
     }
   } catch {}
-  return { installed: false, issue: "Install a CtxLoop build with namespace migration support and put it on PATH or set LYRA_CTXLOOP_EXECUTABLE." };
+  return { installed: false, issue: "Install a CtxLoop build that supports integration contract 1 and put it on PATH or set LYRA_CTXLOOP_EXECUTABLE." };
+}
+
+export function supportsCtxLoopContract(contract) {
+  return contract?.name === "ctxloop" && contract.contractVersion === 1 &&
+    typeof contract.implementationVersion === "string" && contract.implementationVersion.length > 0 &&
+    [["index", "build"], ["offlineReport", "report"]].every(([key, command]) => {
+      const operation = contract.operations?.[key];
+      return operation?.transport === "cli" && Array.isArray(operation.command) &&
+        operation.command.length === 1 && operation.command[0] === command;
+    }) &&
+    Array.isArray(contract.mcp?.tools) &&
+    contract.mcp.tools.some(tool => tool?.name === "ctxloop_pack");
 }
 
 function run(executable, args, root) {
