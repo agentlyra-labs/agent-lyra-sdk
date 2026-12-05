@@ -228,7 +228,7 @@ To sync a workflow through the existing Cloud commands, use two to eight steps w
 
 Use **Test action** in the editor to try a bound action, or `app preview` to run the saved layout as an app user.
 
-### Knowledge Graph and Token Intelligence
+### CtxLoop in Workbench
 
 Choose **Build a local CtxLoop graph and report** during `agent-lyra init`, or pass `--with-graph` for explicit setup. On an existing project, run `npx agent-lyra graph setup` or `python -m lyra graph setup`. Setup uses a compatible CtxLoop executable with namespace migration support. Put it on PATH or set LYRA_CTXLOOP_EXECUTABLE to its full path. Workbench uses the same executable.
 
@@ -241,9 +241,9 @@ Choose **Build a local CtxLoop graph and report** during `agent-lyra init`, or p
 | `graph stats --json` | Print the project token ledger |
 | `graph <command> [options]` | Pass through any other CtxLoop command and its options |
 
-Open **Intelligence → Knowledge Graph** in Workbench to view the report or choose **Build graph and report**. The embedded dashboard is a local, read-only preview with scripts and external resources disabled. For the full interactive dashboard, use `graph report --open`.
+Open **Intelligence → CtxLoop** in Workbench to use the live dashboard for the current project. Choose **Update project index** to refresh the knowledge graph. Workbench starts a private loopback dashboard session and closes it when Workbench shuts down. Use `graph report --open` to open an offline HTML report.
 
-Set `LYRA_CTXLOOP=on` before launching Workbench to attach bounded repository context to supported model calls. Mission Control shows when context was attached and lists provider token usage when available. **Token Intelligence** separately shows CtxLoop ledger estimates for project and benchmark activity. Those estimates compare CtxLoop's returned context with its baseline and do not measure provider billing.
+Set `LYRA_CTXLOOP=on` before launching Workbench to attach bounded repository context to supported model calls. Mission Control shows when context was attached and lists provider token usage when available. **Token Intelligence** in CtxLoop shows CtxLoop ledger estimates for project and benchmark activity. Those estimates compare CtxLoop's returned context with its baseline and do not measure provider billing.
 
 ## Lyra App Builder
 

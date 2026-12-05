@@ -71,9 +71,13 @@ async function excludeGraphArtifacts(root) {
 }
 
 export async function refreshCtxLoop(root) {
-  await excludeGraphArtifacts(root);
-  await ctxLoopCommand(root, ["build"], 180_000);
+  await indexCtxLoop(root);
   await ctxLoopCommand(root, ["report"], 180_000);
+}
+
+export async function indexCtxLoop(root) {
+  await excludeGraphArtifacts(root);
+  await ctxLoopCommand(root, ["build", "--json"], 180_000);
 }
 
 export async function setupCtxLoop(root) {
@@ -100,7 +104,7 @@ export async function setupCtxLoop(root) {
 export async function runGraph(args, root = process.cwd()) {
   if (args[0] === "setup" && args.length === 1) {
     await setupCtxLoop(root);
-    console.log("Graph and report are ready in Workbench → Intelligence → Knowledge Graph.");
+    console.log("Graph and report are ready in Workbench → Intelligence → CtxLoop.");
     return;
   }
   if (!args.length || args[0] === "--help") {
