@@ -230,9 +230,9 @@ Use **Test action** in the editor to try a bound action, or `app preview` to run
 
 ### CtxLoop in Workbench
 
-To use the independent engineering memory store, stop active writers and run `agent-lyra graph migrate-memory`. The command validates a SQLite snapshot and keeps the original Lyra database. It refuses to overwrite an existing engineering store.
+For engineering memory, stop active writers and run `agent-lyra graph migrate-memory` before enabling the new store. The command makes a validated SQLite snapshot in the standalone Memory Engine namespace and retains the original Lyra database. If an independent database already exists, the command leaves both databases in place for review.
 
-Set `LYRA_CTXLOOP=on`, `LYRA_MEMORY=engineering`, and `LYRA_MEMORY_ENGINE_DIR` to the pinned independent checkout. Enable project memory in CtxLoop. Other memory adapters can continue using Lyra's standalone memory path.
+After migration, set `LYRA_CTXLOOP=on`, `LYRA_MEMORY=engineering`, and `LYRA_MEMORY_ENGINE_DIR` to the pinned independent checkout. Enable memory in the CtxLoop project configuration and install a Memory Engine executable that supports execution evidence. Workbench sends completed-run learning candidates through CtxLoop. Verification, skill approval, and Cloud upload still require explicit review.
 
 Choose **Build a local CtxLoop graph and report** during `agent-lyra init`, or pass `--with-graph` for explicit setup. On an existing project, run `npx agent-lyra graph setup` or `python -m lyra graph setup`. Setup uses a compatible CtxLoop executable with namespace migration support. Put it on PATH or set LYRA_CTXLOOP_EXECUTABLE to its full path. Workbench uses the same executable.
 
