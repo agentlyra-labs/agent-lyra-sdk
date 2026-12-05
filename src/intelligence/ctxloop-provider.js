@@ -46,15 +46,18 @@ export class CtxLoopProvider {
           const response = output.trim().split("\n").map(line => JSON.parse(line)).find(item => item.id === 1);
           if (!response || response.error || response.result?.isError || !Array.isArray(response.result?.content)) throw new Error();
           const content = response.result.content.filter(item => item.type === "text" && typeof item.text === "string").map(item => item.text).join("\n");
-          finish(null, { content, source: "ctxloop", trusted: false });
+          const structured = response.result.structuredContent;
+          const memoryHandled = structured?.contractVersion === 1 && structured.operation === name &&
+            structured.trusted === false && structured.data?.details?.memoryHandled === true;
+          finish(null, { content, source: "ctxloop", trusted: false, memoryHandled });
         } catch { finish(new Error("CtxLoop returned an invalid or unsuccessful response.")); }
       });
       child.stdin.end(request + "\n");
     });
   }
 
-  pack(task, budget = 4000) {
+  pack(task, budget = 4000, { includeMemory = true } = {}) {
     if (typeof task !== "string" || !task.trim() || !Number.isInteger(budget) || budget < 1 || budget > 32000) throw new Error("Invalid task or budget.");
-    return this.call("ctxloop_pack", { task, budget });
+    return this.call("ctxloop_pack", { task, budget, ...(includeMemory ? {} : { include_memory: false }) });
   }
 }
