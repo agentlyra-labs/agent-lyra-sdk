@@ -203,7 +203,7 @@ Install from npm or PyPI to use Workbench. It opens at `http://127.0.0.1:4174/`.
 
 ### Preview a Node deployment artifact
 
-From a registered JavaScript or TypeScript agent card, choose **Preview deployment** to review its source path, export, SDK version, and digest. Export packages one self-contained entry file for the authenticated Node adapter. In an isolated runtime with the matching npm SDK installed, use `agent serve-artifact <artifact.json>` with `LYRA_RUNTIME_AGENT_ID` and `LYRA_RUNTIME_TOKEN` configured. This is a local preview and runtime adapter. Managed Cloud provisioning and activation are separate steps. For a deployed Lyra SDK agent, `createCloudMcpTool` can use an explicitly selected read-only tool on an approved Cloud MCP connection. Configure the credential in Cloud MCP Servers and the grant in the agent's run dialog.
+From a registered JavaScript or TypeScript agent card, choose **Preview deployment** to review its source path, export, SDK version, and digest. Export packages one self-contained entry file for the authenticated Node adapter. In an isolated runtime with the matching npm SDK installed, use `agent serve-artifact <artifact.json>` with `LYRA_RUNTIME_AGENT_ID` and `LYRA_RUNTIME_TOKEN` configured. Connected pilot accounts can choose **Deploy to Cloud** in the preview to submit the reviewed artifact privately. Workbench checks the selected export in an isolated runtime before the agent appears as runnable in your private Cloud Agents tab. If the check fails, the submitted artifact is saved for retry. This pilot runs self-contained Node agents with the matching SDK and no outbound network access. For agents separately deployed through the authenticated Node adapter, `createCloudMcpTool` can use an explicitly selected read-only tool on an approved Cloud MCP connection. Configure the credential in Cloud MCP Servers and the grant in the agent's run dialog.
 
 ### Provider switching and run records
 
@@ -230,20 +230,20 @@ Use **Test action** in the editor to try a bound action, or `app preview` to run
 
 ### Knowledge Graph and Token Intelligence
 
-Choose **Build a local GraphSnip graph and report** during `agent-lyra init`, or pass `--with-graph` for explicit setup. On an existing project, run `npx agent-lyra graph setup` or `python -m lyra graph setup`. Setup reuses a compatible executable or installs one in a project-local environment using Python 3.10+. The same executable is used in Workbench. Set `LYRA_CTXLOOP_EXECUTABLE` to use a compatible CtxLoop executable. If that variable is unset, `LYRA_GRAPHSNIP_EXECUTABLE` still works. Automatic setup installs CtxLoop 0.3.0 from the GitHub source edition. The npm and PyPI 0.17.1 releases install GraphSnip 0.3.0 by default. Project data, MCP tool names, and the `agent-lyra graph` commands use their existing conventions.
+Choose **Build a local CtxLoop graph and report** during `agent-lyra init`, or pass `--with-graph` for explicit setup. On an existing project, run `npx agent-lyra graph setup` or `python -m lyra graph setup`. Setup uses a compatible CtxLoop executable with namespace migration support. Put it on PATH or set LYRA_CTXLOOP_EXECUTABLE to its full path. Workbench uses the same executable.
 
 | Command after `npx agent-lyra` or `python -m lyra` | What it does |
 | --- | --- |
-| `graph setup` | Prepare GraphSnip and build the graph and report |
-| `graph --help` | List all GraphSnip commands when installed |
+| `graph setup` | Prepare CtxLoop and build the graph and report |
+| `graph --help` | List all CtxLoop commands when installed |
 | `graph build` | Build or incrementally refresh the graph |
 | `graph report` | Generate the local dashboard |
 | `graph stats --json` | Print the project token ledger |
-| `graph <command> [options]` | Pass through any other GraphSnip command and its options |
+| `graph <command> [options]` | Pass through any other CtxLoop command and its options |
 
 Open **Intelligence → Knowledge Graph** in Workbench to view the report or choose **Build graph and report**. The embedded dashboard is a local, read-only preview with scripts and external resources disabled. For the full interactive dashboard, use `graph report --open`.
 
-Set `LYRA_GRAPHSNIP=on` before launching Workbench to attach bounded repository context to supported model calls. Mission Control shows when context was attached and lists provider token usage when available. **Token Intelligence** separately shows GraphSnip ledger estimates for project and benchmark activity. Those estimates compare GraphSnip's returned context with its baseline and do not measure provider billing.
+Set `LYRA_CTXLOOP=on` before launching Workbench to attach bounded repository context to supported model calls. Mission Control shows when context was attached and lists provider token usage when available. **Token Intelligence** separately shows CtxLoop ledger estimates for project and benchmark activity. Those estimates compare CtxLoop's returned context with its baseline and do not measure provider billing.
 
 ## Lyra App Builder
 

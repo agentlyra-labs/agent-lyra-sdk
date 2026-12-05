@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { ensureVSCodeAgentDiscovery } from '../vscode/workspace.js';
-import { setupGraphSnip } from '../intelligence/graph-setup.js';
+import { setupCtxLoop } from '../intelligence/graph-setup.js';
 export async function initStandalone(args) {
  if(args.includes('--help')) { console.log('Usage: agent-lyra init [--mode standalone] [--dir <directory>] [--with-graph]'); return; }
  const {values}=parseArgs({args,options:{mode:{type:'string'},dir:{type:'string'},'with-graph':{type:'boolean'},'without-graph':{type:'boolean'}}});
@@ -12,5 +12,5 @@ export async function initStandalone(args) {
  await writeFile(join(root,'config.json'),JSON.stringify({version:1,mode:'standalone',domains:[]},null,2)+'\n',{flag:'wx'}).catch(e=>{if(e.code!=='EEXIST')throw e;});
  await ensureVSCodeAgentDiscovery(resolve(values.dir||process.cwd()));
  console.log('Initialized '+root+' (existing files preserved).');
- if (values['with-graph']) await setupGraphSnip(resolve(values.dir||process.cwd()));
+ if (values['with-graph']) await setupCtxLoop(resolve(values.dir||process.cwd()));
 }
