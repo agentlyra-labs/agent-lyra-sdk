@@ -14,9 +14,9 @@ export async function ctxLoopExecutable(root, env = process.env) {
   return "ctxloop";
 }
 
-export async function ctxLoopCommand(root, args, timeout = 10_000) {
+export async function ctxLoopCommand(root, args, timeout = 10_000, maxBuffer = 1024 * 1024) {
   return (await exec(await ctxLoopExecutable(root), args, {
-    cwd: root, windowsHide: true, timeout, maxBuffer: 1024 * 1024,
+    cwd: root, windowsHide: true, timeout, maxBuffer,
     env: { ...process.env, PYTHONUTF8: "1" },
   })).stdout.trim();
 }
