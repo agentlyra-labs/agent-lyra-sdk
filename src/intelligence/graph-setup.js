@@ -22,20 +22,20 @@ export async function ctxLoopCommand(root, args, timeout = 10_000) {
   })).stdout.trim();
 }
 
-export async function submitCtxLoopEvidence(root, runId, value) {
+async function ctxLoopMemoryRequest(root, command, fields) {
   const executable = await ctxLoopExecutable(root);
-  const payload = JSON.stringify({ contractVersion: 1, runId, value });
+  const payload = JSON.stringify({ contractVersion: 1, ...fields });
   if (Buffer.byteLength(payload) > 65_536) throw new Error("Execution evidence exceeds the size limit.");
   return new Promise((resolve, reject) => {
-    const child = execFile(executable, ["memory-evidence"], {
+    const child = execFile(executable, [command], {
       cwd: root, windowsHide: true, timeout: 15_000, maxBuffer: 1024 * 1024,
       env: { ...process.env, PYTHONUTF8: "1" },
     }, (error, stdout) => {
       if (error) return reject(new Error("CtxLoop could not record execution evidence. Check the local Memory Engine setup."));
       try {
         const result = JSON.parse(stdout);
-        if (result.contractVersion !== 1 || typeof result.candidate?.id !== "string") throw new Error();
-        resolve(result.candidate);
+        if (result.contractVersion !== 1) throw new Error();
+        resolve(result);
       } catch {
         reject(new Error("CtxLoop returned an invalid execution evidence receipt."));
       }
@@ -43,6 +43,18 @@ export async function submitCtxLoopEvidence(root, runId, value) {
     child.stdin.on("error", () => {});
     child.stdin.end(payload);
   });
+}
+
+export async function submitCtxLoopEvidence(root, runId, value) {
+  const { candidate } = await ctxLoopMemoryRequest(root, "memory-evidence", { runId, value });
+  if (typeof candidate?.id !== "string") throw new Error("CtxLoop returned an invalid execution evidence receipt.");
+  return candidate;
+}
+
+export async function extractCtxLoopSuggestions(root, observations) {
+  const { candidates } = await ctxLoopMemoryRequest(root, "memory-suggestions", { observations });
+  if (!Array.isArray(candidates) || candidates.length > 8) throw new Error("CtxLoop returned invalid execution suggestions.");
+  return candidates;
 }
 
 export async function ctxLoopStatus(root) {
