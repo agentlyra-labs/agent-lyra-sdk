@@ -234,7 +234,7 @@ For engineering memory, stop active writers and run `agent-lyra graph migrate-me
 
 After migration, set `LYRA_CTXLOOP=on`, `LYRA_MEMORY=engineering`, and `LYRA_MEMORY_ENGINE_DIR` to the pinned independent checkout. Enable memory in the CtxLoop project configuration and install the local CLI from `@nithin-naubad/memory-engine@0.1.1`. Workbench sends completed-run learning candidates through CtxLoop. Verification, skill approval, and Cloud upload still require explicit review.
 
-Choose **Build a local CtxLoop graph and report** during `agent-lyra init`, or pass `--with-graph` for explicit setup. On an existing project, run `npx agent-lyra graph setup` or `python -m lyra graph setup`. Setup uses a compatible CtxLoop executable with namespace migration support. Put it on PATH or set LYRA_CTXLOOP_EXECUTABLE to its full path. Workbench uses the same executable.
+Choose **Build a local CtxLoop graph and report** during `agent-lyra init`, or pass `--with-graph` for explicit setup. On an existing project, run `npx agent-lyra graph setup` or `python -m lyra graph setup`. Setup reuses a compatible CtxLoop executable or installs CtxLoop 0.3.3 from PyPI into a project-local Python environment. To select an existing installation, set `LYRA_CTXLOOP_EXECUTABLE` to its full path. Workbench uses the same executable.
 
 | Command after `npx agent-lyra` or `python -m lyra` | What it does |
 | --- | --- |

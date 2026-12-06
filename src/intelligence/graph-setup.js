@@ -7,6 +7,7 @@ import { migrateEngineeringMemory } from "../memory/engineering.js";
 const exec = promisify(execFile);
 const windows = process.platform === "win32";
 const scripts = windows ? "Scripts" : "bin";
+const ctxLoopVersion = "0.3.3";
 
 export async function ctxLoopExecutable(root, env = process.env) {
   if (env.LYRA_CTXLOOP_EXECUTABLE) return env.LYRA_CTXLOOP_EXECUTABLE;
@@ -117,8 +118,6 @@ export async function indexCtxLoop(root) {
 }
 
 export async function setupCtxLoop(root) {
-  const dependency = await ctxLoopStatus(root);
-  if (!dependency.installed) throw new Error(dependency.issue);
   const folder = join(root, ".lyra", "ctxloop");
   await mkdir(folder, { recursive: true });
   const lockPath = join(folder, "setup.lock");
@@ -130,6 +129,26 @@ export async function setupCtxLoop(root) {
     await writeFile(join(folder, ".gitignore"), "*\n!.gitignore\n", { flag: "wx" }).catch(error => {
       if (error.code !== "EEXIST") throw error;
     });
+    const dependency = await ctxLoopStatus(root);
+    if (!dependency.installed) {
+      if (process.env.LYRA_CTXLOOP_EXECUTABLE) throw new Error(dependency.issue);
+      const python = process.env.LYRA_PYTHON || (windows ? "py.exe" : "python3");
+      const venv = join(folder, "venv");
+      const interpreter = join(venv, scripts, windows ? "python.exe" : "python");
+      try {
+        if (await run(python, ["-m", "venv", venv], root) !== 0 ||
+            await run(interpreter, ["-m", "pip", "install", "ctxloop==" + ctxLoopVersion], root) !== 0) {
+          throw new Error("Could not install CtxLoop " + ctxLoopVersion + ".");
+        }
+      } catch (error) {
+        if (error.code === "ENOENT") throw new Error("Install Python 3.10 or newer, then retry CtxLoop setup.");
+        throw error;
+      }
+      const installed = await ctxLoopStatus(root);
+      if (!installed.installed || installed.version !== ctxLoopVersion) {
+        throw new Error("Could not verify the installed CtxLoop " + ctxLoopVersion + " contract.");
+      }
+    }
     await refreshCtxLoop(root);
   } finally {
     await lock.close();
