@@ -18,7 +18,7 @@ export async function resolveMemoryEngine(directory) {
     throw new Error("Set LYRA_MEMORY_ENGINE_DIR to the pinned Memory Engine checkout.");
   }
   const metadata = JSON.parse(await readFile(join(canonical, "package.json"), "utf8"));
-  if (metadata.name !== "@naubadnithinkumar/memory-engine" || metadata.version !== engineVersion) {
+  if (metadata.name !== "@nithin-naubad/memory-engine" || metadata.version !== engineVersion) {
     throw new Error("The independent Memory Engine checkout must use version " + engineVersion + ".");
   }
   for (const [file, expected] of Object.entries(manifest.gitBlobs)) {

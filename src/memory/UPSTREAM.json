@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/naubadnithinkumar/memory-engine",
-  "commit": "befb5607a7109d8bcc8160a1947878de09a3d807",
+  "commit": "5ba8dedd6b82826e32eb50b372674f99e0ae3ead",
   "files": [
     "local-store.js",
     "contract.json",
@@ -13,15 +13,15 @@
     "LICENSE"
   ],
   "gitBlobs": {
-    "local-store.js": "ac0342cf4493d5a16d061c2cea009be3784dafc8",
+    "local-store.js": "fb0ea4c6699b71956fe998e60a24c57aa3faeb5a",
     "contract.json": "1fe5fc6cff2fe3edfb913cb0d605d20abc7f1a42",
     "validation.js": "3e9de96229a99c83490d79af90cf4181b630324b",
     "proposals.js": "df9e376598c0cb6c8f6e217032a5da1eab85e125",
-    "bridge.js": "417f1677fd18c310f9e51bfd204587affcc00f4a",
+    "bridge.js": "7996e90acef7c96fcef22c9017625b73da3492b1",
     "bridge-cli.js": "61e3f79652970c1392a5e3d63ca7dd8cee1e2280",
-    "standalone.js": "2474d2d4da6ffd86de6c8381655095367b068a9a",
-    "standalone.d.ts": "68bfabe453c778f061b1c6d5335b30214b570b8d",
+    "standalone.js": "d05a4f155826ec5701f5d3fe55e89cb68310091a",
+    "standalone.d.ts": "0d3cb31cf48d50ea5740013885a393ad64269647",
     "LICENSE": "2828263384a588d5831178a7d32eae8861fd9ef9"
   },
-  "version": "0.1.0"
+  "version": "0.1.1"
 }
